@@ -691,17 +691,6 @@
         <div onClick="{{ goInicio }}" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#8A6F49;">‹</div>
         <div style="flex:1;min-width:0;"><div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;line-height:1.1;">Alistamiento</div><div style="font-size:11px;color:#8A8073;margin-top:2px;">{{ alistSubTxt }}</div></div>
       </div>
-      <div style="margin-top:12px;background:#FFFFFF;border:1px solid #E4DBCC;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
-        <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#7A5E36;font-weight:700;">Buscar pedido · agregar empaque</div>
-        <div style="display:flex;gap:8px;"><input value="{{ alistQ }}" onInput="{{ setAlistQ }}" onKeyDown="{{ alistQKey }}" inputmode="search" placeholder="N.º de Shopify (5383), OV o cliente" style="flex:1;min-width:0;height:44px;border:1px solid #B8AE9C;border-radius:12px;padding:0 12px;font-family:inherit;font-size:15px;background:#FFFFFF;color:#3A3326;"><button onClick="{{ alistBuscar }}" style="height:44px;padding:0 16px;border:none;border-radius:12px;background:#7A5E36;color:#fff;font-family:inherit;font-size:14px;font-weight:700;">{{ alistBuscarTxt }}</button></div>
-        <sc-if value="{{ alistResTxt }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#8A8073;">{{ alistResTxt }}</div></sc-if>
-        <sc-for list="{{ alistRes }}" as="rv" hint-placeholder-count="0">
-          <div onClick="{{ rv.abrir }}" style="border:1px solid #E4DBCC;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:#F7F2E9;">
-            <div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14px;">{{ rv.titulo }}</div><div style="font-size:12px;color:#574E40;margin-top:2px;">{{ rv.sub }}</div></div>
-            <div style="font-size:12px;font-weight:700;color:#7A5E36;white-space:nowrap;">{{ rv.accion }}</div>
-          </div>
-        </sc-for>
-      </div>
       <sc-if value="{{ alistVacio }}" hint-placeholder-val="{{ false }}"><div style="margin-top:12px;background:#FFFFFF;border:1px solid #E4DBCC;border-radius:18px;padding:16px;font-size:13px;color:#574E40;">No hay envíos por alistar. Cuando servicio al cliente cree una alerta, aparece aquí.</div></sc-if>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
         <sc-for list="{{ alistsVis }}" as="al" hint-placeholder-count="2">
@@ -709,7 +698,7 @@
             <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#7A5E36;font-weight:700;">{{ al.titulo }}</div>
             <div><div style="font-weight:700;font-size:15px;">{{ al.cliente }}</div><div style="font-size:12px;color:#574E40;margin-top:2px;">{{ al.ciudad }} · {{ al.direccion }}</div><div style="font-size:12px;color:#8A8073;margin-top:2px;">{{ al.motivo }}</div></div>
             <div style="background:#F7F2E9;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;">
-              <sc-for list="{{ al.items }}" as="it" hint-placeholder-count="2"><div><div style="font-size:13px;font-weight:700;color:#3A3326;">{{ it.txt }}</div><sc-if value="{{ it.sub }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#574E40;margin-top:1px;line-height:1.35;">{{ it.sub }}</div></sc-if></div></sc-for>
+              <sc-for list="{{ al.items }}" as="it" hint-placeholder-count="2"><div style="font-size:13px;font-weight:700;color:#3A3326;">{{ it.txt }}</div></sc-for>
             </div>
             <sc-if value="{{ al.empPuede }}" hint-placeholder-val="{{ false }}">
               <div style="border:1px solid #E4DBCC;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
@@ -1276,6 +1265,10 @@ class Component extends DCLogic {
   MOTIVOS_CONTEO = ['Conteo periódico', 'Merma o derrame', 'Producto vencido', 'Error de registro anterior', 'Devolución a proveedor', 'Muestra o consumo interno', 'Otro'];
   CONTEO_SIN_GASTO = ['Error de registro anterior'];
   CAT_META = { mp: { label: 'Materia prima', bg: 'rgba(98,123,96,0.14)', fg: '#4C6149' }, ins: { label: 'Insumo', bg: 'rgba(101,150,166,0.14)', fg: '#3F6B7A' }, emp: { label: 'Empaque', bg: 'rgba(193,170,129,0.20)', fg: '#7A6537' }, env: { label: 'Envase', bg: 'rgba(156,151,162,0.18)', fg: '#5E5A66' }, mez: { label: 'Mezcla', bg: 'rgba(122,94,54,0.14)', fg: '#7A5E36' }, pt: { label: 'Producto terminado', bg: 'rgba(167,134,89,0.16)', fg: '#8A6A3E' } };
+  // 18-dic: «hace X min» para las fotos que publica el Hub; si tienen más de 3 h, se dice que pueden estar desactualizadas.
+  hace(iso) { if (!iso) return ''; const t = Date.parse(iso); if (!isFinite(t)) return ''; const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    const txt = m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 24 * 60 ? 'hace ' + Math.round(m / 60) + ' h' : 'el ' + new Date(t).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return txt + (m > 180 ? ' · puede estar desactualizado (se actualiza cuando el Hub está abierto)' : ''); }
   async loadInventario() {
     const sb = this.sb(); if (!sb || this._invLoading) return; if (this._modLevel(this.access(), 'inventario') === 'none') return; this._invLoading = true;
     try { const rows = []; for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('inventario_snapshot').select('*').order('codigo').range(from, from + 999); if (error) throw error; rows.push(...(data || [])); if (!data || data.length < 1000) break; }
@@ -1375,7 +1368,9 @@ class Component extends DCLogic {
     this._onl = () => this.setState({ offline: false }, () => this.loadCounts()); this._off = () => this.setState({ offline: true });
     window.addEventListener('online', this._onl); window.addEventListener('offline', this._off);
     // Al volver a la app (estaba en segundo plano) se refresca el Inicio si los números tienen más de 60 s.
-    this._vis = () => { if (document.visibilityState === 'visible') this.refrescarInicio(false); }; document.addEventListener('visibilitychange', this._vis);
+    this._vis = () => { if (document.visibilityState === 'visible') { this.refrescarInicio(false);
+        // 18-dic: si estaba en inventario, informe, finanzas o marketing, recarga la foto (puede haber una más nueva del Hub).
+        const sc = this.state.screen; if (sc === 'inv' || sc === 'invItem') this.loadInventario(); else if (sc === 'informe' || sc === 'fin') this.loadInforme(); else if (sc === 'mkt') this.loadMarketing(); } }; document.addEventListener('visibilitychange', this._vis);
     this._bip = (e) => { e.preventDefault(); this._installEvt = e; this.setState({ canPrompt: true }); }; window.addEventListener('beforeinstallprompt', this._bip);
     window.addEventListener('appinstalled', () => { this.setState({ standalone: true }); this.toast('OdA App instalada'); });
     const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -1493,37 +1488,6 @@ class Component extends DCLogic {
     this.setState(s => ({ ctProg: (s.ctProg || []).filter(x => x.id !== prog.id), counts: Object.assign({}, s.counts || {}, { ctHoy: Math.max(0, ((s.counts || {}).ctHoy || 1) - 1) }) }), () => this.persistSession()); return true; }
   // 30-oct · Material de empaque: bodega puede SUMAR (más bolsas, plegables…). Se guarda en la alerta (empaquesExtra) y el Hub lo
   // aplica al pedido (descuenta inventario). Bodega no escribe en ventas.
-  // 20-nov (usuario): bodega solo veía los pedidos que el Hub mandó a alistar (los manuales). Ahora puede BUSCAR cualquier pedido
-  // (n.º de Shopify, OV o cliente) para agregarle material de empaque. Si el pedido ya está en alistamiento se abre esa tarjeta; si
-  // no, se crea su tarjeta `alist-v-<venta>` (la misma que crea el Hub) y el Hub suma el empaque al pedido como siempre.
-  async alistBuscar() { const sb = this.sb(); const q0 = String(this.state.alistQ || '').trim(); if (!sb || !q0) return; if (this._alistBuscando) return;
-    this._alistBuscando = true; this.setState({ alistRes: null, alistResTxt: 'Buscando…' });
-    try { const num = q0.replace(/^#/, ''); const esNum = /^\d{3,6}$/.test(num); const esOv = /^oda-?\d+/i.test(q0);
-      let qy = sb.from('ventas').select('id,data').limit(12);
-      if (esNum) qy = qy.or('data->>pedido.eq.#' + num + ',data->>pedido.eq.' + num + ',data->>ov.ilike.%' + num.padStart(5, '0'));
-      else if (esOv) qy = qy.ilike('data->>ov', '%' + q0.replace(/^oda-?/i, '').padStart(5, '0'));
-      else qy = qy.ilike('data->>cliente', '%' + q0.replace(/[%,()]/g, ' ') + '%').order('id', { ascending: false });
-      const { data, error } = await qy; if (error) throw error;
-      const vs = (data || []).map(r => Object.assign({ id: r.id }, r.data || {})).filter(v => !v.cancelada && v.origen !== 'historico');
-      let ya = {}; if (vs.length) { const { data: al } = await sb.from('alertas_app').select('id,estado').in('id', vs.map(v => 'alist-v-' + v.id)); (al || []).forEach(a => { ya[a.id] = a.estado; }); }
-      this.setState({ alistRes: vs.map(v => Object.assign(v, { _al: ya['alist-v-' + v.id] || '' })), alistResTxt: vs.length ? '' : 'No encontré ese pedido (revisa el número)' });
-    } catch (e) { this.setState({ alistRes: [], alistResTxt: 'No se pudo buscar: ' + ((e && e.message) || e) }); } finally { this._alistBuscando = false; this.forceUpdate(); } }
-  async alistAbrirVenta(v) { const sb = this.sb(); if (!sb || this._alistBusy) return; const id = 'alist-v-' + v.id; const u = this.state.user || {};
-    this._alistBusy = id; this.forceUpdate();
-    try { let { data: row } = await sb.from('alertas_app').select('id,data,estado,destino,creado_at').eq('id', id).maybeSingle();
-      if (!row) { const emp = {}; (v.empaques || []).forEach(e => { if (e.soloIngreso) return; const c = e.materiaCodigo || e.codigo || ''; if (!c) return; const it = (this.state.inv || []).find(x => x.codigo === c);
-          emp[c] = emp[c] || { codigo: c, nombre: e.nombre || (it && it.nombre) || c, unidades: 0 }; emp[c].unidades += Number(e.cantidad || e.unidades) || 0; });
-        const guia = String(v.guia || '').trim();
-        const data = { tipo: 'alistamiento', ventaId: v.id, titulo: 'Pedido ' + (v.pedido || v.ov || '') + (v.pedido && v.ov ? ' · ' + v.ov : ''), pedido: v.pedido || v.ov || '', cliente: v.cliente || '', ciudad: v.ciudad || '', direccion: v.direccion || '', telefono: v.celular || '',
-          envioTxt: guia ? ((v.transportadora || 'Coordinadora') + ' · guía ' + guia) : 'Sin guía todavía', motivo: 'Abierto desde bodega para agregar empaque' + (v.canal ? ' · ' + v.canal : ''), notaAlist: String(v.notaAlist || '').trim(),
-          items: (v.items || []).filter(it => !it.soloIngreso).map(it => ({ nombre: it.producto || it.productoCodigo || it.referencia || '', codigo: it.productoCodigo || it.referencia || '', unidades: Number(it.unidades) || 1 })),
-          empaques: Object.values(emp).filter(x => x.unidades > 0), empaquesExtra: [], creadoPor: (u.name || u.email || 'Bodega') + ' (app)', creadoAt: new Date().toISOString(), desdeApp: true };
-        const r = await sb.from('alertas_app').insert({ id, data, destino: String(u.email || '').toLowerCase(), estado: 'pendiente', actualizado: new Date().toISOString() }).select('id,data,estado,destino,creado_at');
-        if (r.error) { const r2 = await sb.from('alertas_app').select('id,data,estado,destino,creado_at').eq('id', id).maybeSingle(); if (!r2.data) throw r.error; row = r2.data; } else row = r.data[0]; }
-      this.setState(s => ({ alists: [row].concat((s.alists || []).filter(x => x.id !== id)), alistEmpOpen: id, alistEmpCod: '', alistEmpQty: '', alistRes: null, alistResTxt: '', alistQ: '' }));
-      if (!(this.state.inv || []).length) this.loadInventario();
-      this.toast(row.estado === 'alistado' ? 'Este pedido ya estaba alistado: igual puedes sumarle empaque' : 'Listo · agrega el material de empaque');
-    } catch (e) { this.toast('No se pudo abrir: ' + ((e && e.message) || e)); } finally { this._alistBusy = null; this.forceUpdate(); } }
   async alistEmpAgregar(id) { const sb = this.sb(); if (!sb || this._alistBusy) return; const row = (this.state.alists || []).find(r => r.id === id); if (!row) return;
     const cod = this.state.alistEmpCod || ''; const q = Number(String(this.state.alistEmpQty || '').replace(',', '.')) || 0;
     if (!cod) { this.toast('Elige el material de empaque'); return; } if (!(q > 0)) { this.toast('Pon la cantidad'); return; }
@@ -1849,7 +1813,7 @@ class Component extends DCLogic {
     finally{ this._pdfBusy=null; this.setState({pdfBusy:null}); } }
   cotDocumento(c){ return this.compartirDoc('cot:'+c.id+':'+(c.actualizado||''), ()=>this.cotDocHtml(c), 'Cotizacion-'+(c.numero||'OdA'), 'Cotización '+(c.numero||'')); }
   // ---- PEDIDOS MANUALES (16-oct): ventas sin shopifyId; documento = COPIA LITERAL de pedidoDocHtml() del Hub
-  // (incluido el bloque «Información de pago»: llave ODA LABS con IVA, cuenta Nu sin IVA). Si cambia en el Hub, cambiar aquí.
+  // (incluido el bloque «Información de pago» de la cuenta Nu para pedidos SIN IVA). Si cambia en el Hub, cambiar aquí.
   async loadPedidos(){ const sb=this.sb(); if(!sb||this._pedLoading) return; if(this._modLevel(this.access(),'ventas')==='none') return; this._pedLoading=true;
     try{ if(!(await this._asegurarAuth())) throw new Error('Sesión vencida: entra de nuevo');
       const desde=new Date(Date.now()-120*864e5).toISOString().slice(0,10); const out=[];
@@ -1872,24 +1836,15 @@ class Component extends DCLogic {
   pedidoCuentaNu(){ const L=this.cuentasList(); const re=/(^|[^a-z])nu([^a-z]|$)|nubank/i;
     return L.find(c=>re.test(String(c.banco||''))&&String(c.numeroCuenta||c.llave||'').trim()) || L.find(c=>re.test(String(c.nombre||''))&&String(c.numeroCuenta||c.llave||'').trim()) || L.find(c=>re.test(String(c.banco||''))||re.test(String(c.nombre||''))) || null; }
   _pedidoEsManual(v){ return !v.shopifyId && (v.origen||'manual')==='manual'; }
-  // 6-nov: igual que el Hub (3-nov). Pedidos manuales CON IVA → llave de ODA LABS (la empresa factura): cuenta de Caja y bancos
-  // con titular «ODA LABS» que tenga «Llave de pago»; respaldo: la llave que publica el bot (3134063259). SIN IVA → cuenta Nu.
-  pedidoLlaveOda(){ const re=/oda\s*labs/i; const L=this.cuentasList();
-    const c=L.find(x=>re.test(String(x.titular||''))&&String(x.llave||'').trim()) || L.find(x=>re.test(String(x.nombre||''))&&String(x.llave||'').trim());
-    if(c) return { llave:String(c.llave).trim(), banco:String(c.banco||'').trim(), titular:String(c.titular||'ODA LABS S.A.S.') };
-    return { llave:'3134063259', banco:'', titular:'ODA LABS S.A.S.' }; }
-  _pedidoPagoDatos(v){ if(!this._pedidoEsManual(v) || v.cancelada) return null;
-    if(this.ventaConIva(v)){ const o=this.pedidoLlaveOda(); return o? { banco:o.banco, llave:o.llave, titular:o.titular } : null; }
-    const c=this.pedidoCuentaNu(); if(!c || !String(c.numeroCuenta||c.llave||'').trim()) return null;
-    return { banco:String(c.banco||'Nu'), llave:String(c.numeroCuenta||c.llave).trim(), titular:String(c.titular||'') }; }
-  pedidoPagoHtml(v){ const d=this._pedidoPagoDatos(v); if(!d) return '';
-    const esCorreo=/@/.test(d.llave);
+  pedidoPagoHtml(v){ if(!this._pedidoEsManual(v) || this.ventaConIva(v) || v.cancelada) return '';
+    const c=this.pedidoCuentaNu(); if(!c || !String(c.numeroCuenta||c.llave||'').trim()) return '';
+    const llave=String(c.numeroCuenta||c.llave).trim(); const esCorreo=/@/.test(llave);
     const fila=(l,val)=>'<div style="display:flex;gap:10px;padding:4px 0;"><span style="min-width:120px;color:#8A8073;">'+l+'</span><strong style="color:#3A3326;word-break:break-all;">'+val+'</strong></div>';
     return '<div style="margin-top:28px;background:#F7F2E9;border:1px solid #E4DBCC;border-radius:14px;padding:18px 22px;font-size:13px;">'
       +'<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#A78659;font-weight:700;margin-bottom:8px;">Información de pago</div>'
-      +(d.banco? fila('Banco', d.banco) : '')
-      +fila(esCorreo?'Llave (correo)':'Llave', d.llave)
-      +(d.titular? fila('A nombre de', /oda\s*labs/i.test(d.titular)? 'ODA LABS S.A.S.' : this.titleCase(d.titular)) : '')
+      +fila('Banco', String(c.banco||'Nu'))
+      +fila(esCorreo?'Llave (correo)':'Llave / cuenta', llave)
+      +(c.titular? fila('A nombre de', this.titleCase(String(c.titular))) : '')
       +'</div>'; }
   pedidoDocHtml(v){ const conIva=this.ventaConIva(v);
     // Descuentos en el documento: si TODAS las líneas llevan el mismo % (descuento masivo) o la venta trae
@@ -2103,7 +2058,7 @@ class Component extends DCLogic {
       { titulo: 'Chats que necesitan asesor', sub: 'El bot escaló y nadie ha respondido', n: (s.convs ? convs.filter(x => x.estado === 'necesita').length : c.convsNecesita), color: '#B5503C', go: () => { this.setState({ screen: 'chats', convFiltro: 'necesita' }); this.loadConvs(); } },
       { titulo: 'Conteos por aprobar', sub: 'Solo el administrador los aprueba', n: c.conteosPend, color: '#C9962F', go: () => { this.setState({ screen: 'conteos', ctFiltro: 'pendiente' }); this.loadInventario(); } },
       { titulo: 'Leads nuevos', sub: 'Sin contactar todavía', n: c.leadsNuevos, color: '#6596A6', go: go('modulo', { modId: 'leads' }) },
-      { titulo: 'Alistamientos pendientes', sub: 'Envíos de servicio al cliente y UGC por preparar', n: (s.alists ? s.alists.length : c.alistPend), color: '#A78659', go: () => { this.setState({ screen: 'alist' }); this.loadAlists(); if (!(this.state.inv || []).length) this.loadInventario(); } },
+      { titulo: 'Alistamientos pendientes', sub: 'Envíos de servicio al cliente y UGC por preparar', n: (s.alists ? s.alists.length : c.alistPend), color: '#A78659', go: () => { this.setState({ screen: 'alist' }); this.loadAlists(); } },
     ].filter(p => typeof p.n === 'number' && p.n > 0);
     const activeKey = s.screen === 'modulo' ? 'modulo:' + s.modId : (s.screen === 'chats' || s.screen === 'chat') ? 'modulo:conversaciones' : (s.screen === 'inv' || s.screen === 'invItem' || s.screen === 'conteos') ? 'modulo:inventario' : (s.screen === 'prod' || s.screen === 'prodNueva') ? 'modulo:produccion' : s.screen === 'informe' ? 'modulo:reportes' : s.screen === 'fin' ? 'modulo:finanzas' : s.screen === 'leads' ? 'modulo:leads' : s.screen === 'soporte' ? 'modulo:soporte' : s.screen;
     // ---- finanzas (solo consulta; viene en la fila del mes actual del informe) ----
@@ -2115,7 +2070,7 @@ class Component extends DCLogic {
     const pedQ = String(s.pedQ || '').toLowerCase().trim();
     const pedVis = (s.pedidos || []).filter(v => !pedQ || String(v.cliente || '').toLowerCase().includes(pedQ) || String(v.ov || '').toLowerCase().includes(pedQ)).slice(0, 60).map(v => { const tot = this.ventaTotalPed(v); const saldo = Math.max(0, tot - Math.round(Number(v.pagado) || 0)); const key = 'ped:' + v.id + ':' + (v.pagado || 0) + ':' + ((v.items || []).length);
       return { cliente: this.titleCase(v.cliente) || 'Cliente', numero: v.ov || '—', sub: String(v._f || '').split('-').reverse().join('/') + (v.ciudad ? ' · ' + this.titleCase(v.ciudad) : ''), totalTxt: cop(tot), saldoTxt: saldo > 0 ? 'Saldo ' + cop(saldo) : 'Pagado', saldoFg: saldo > 0 ? '#B5503C' : '#4C6149',
-        ivaTxt: this.ventaConIva(v) ? 'Con IVA · lleva la llave de ODA LABS' : 'Sin IVA · lleva datos de pago Nu', doc: () => this.pedidoDocumento(v), docTxt: s.pdfBusy === key ? 'Preparando…' : 'Compartir PDF' }; });
+        ivaTxt: this.ventaConIva(v) ? 'Con IVA' : 'Sin IVA · lleva datos de pago Nu', doc: () => this.pedidoDocumento(v), docTxt: s.pdfBusy === key ? 'Preparando…' : 'Compartir PDF' }; });
     // ---- cotizaciones ----
     const cotPuede = this._modLevel(a, 'ventas') === 'write';
     const cotQ = String(s.cotQ || '').toLowerCase().trim();
@@ -2241,7 +2196,7 @@ class Component extends DCLogic {
       cnBtnBg: (!!String(s.cnCliente || '').trim() && cnItems.length > 0 && !s.cotSaving) ? '#A78659' : '#C1AA81',
       cnGuardar: () => this.guardarCot(null), cnGuardarWa: () => this.guardarCot('wa'), cnGuardarDoc: () => this.guardarCot('doc'),
       cnGuardarTxt: s.cotSaving ? 'Guardando…' : 'Guardar',
-      isMkt: s.screen === 'mkt', mktSubTxt: mktRow ? 'Meta Ads · actualizado el ' + new Date(mktRow.actualizado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : (s.mkt ? 'Sin datos publicados' : 'Cargando…'),
+      isMkt: s.screen === 'mkt', mktSubTxt: mktRow ? 'Meta Ads · actualizado ' + this.hace(mktRow.actualizado) : (s.mkt ? 'Sin datos publicados' : 'Cargando…'),
       mktRangos: this.MKT_RANGOS.filter(([id]) => !this.MKT_OPCIONALES[id] || (s.mkt || {})[id]).map(([id, label]) => Object.assign({ label, set: () => this.setState({ mktRango: id }) }, chip(mktRango === id))),
       mktVacio: !!s.mkt && !mktRow, mktVacioTxt: s.mktError ? s.mktError : 'Todavía no hay datos de este rango. Se actualizan solos cada 6 horas desde Meta; si acabas de activar el módulo, espera la primera corrida o abre Marketing → Resumen en el Hub.',
       mktHay: !!mktRow, mktPeriodo: mktD.periodo || '', mktSyncTxt: mktD.syncTs ? 'Meta sincronizado ' + new Date(mktD.syncTs).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '',
@@ -2257,7 +2212,7 @@ class Component extends DCLogic {
       mktFuentesHay: !!(mktD.fuentes || []).length, mktFuentesVacio: !!mktRow && !(mktD.fuentes || []).length, mktFuentesNota: mktD.fuentesNota || '',
       mktFuentesVacioTxt: Array.isArray(mktD.fuentes) ? 'Todavía no hay pedidos con rastro de origen en este periodo.' : 'El origen de los pedidos lo publica el Hub al abrir Marketing → Resumen en este periodo.',
       mktTopVacio: !!mktRow && !(mktD.top || []).length, mktTopNota: mktD.topNota || '', mktAlertas: (mktD.alertas || []).map(a => ({ tipo: a.tipo, txt: a.txt, color: a.color || '#7A5E36' })), mktAlertasVacio: !!mktRow && !(mktD.alertas || []).length,
-      isFin: s.screen === 'fin', finSubTxt: finRow ? 'Publicado por el Hub el ' + new Date(finRow.actualizado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · solo consulta' : (s.informes ? 'Sin datos' : 'Cargando…'),
+      isFin: s.screen === 'fin', finSubTxt: finRow ? 'Actualizado ' + this.hace((finRow.data && finRow.data._finAt) || finRow.actualizado) + ' · solo consulta' : (s.informes ? 'Sin datos' : 'Cargando…'),
       finTabs: [['caja', 'Caja y bancos'], ['cobrar', 'Por cobrar'], ['pyg', 'PyG']].map(([id, label]) => Object.assign({ label, set: () => this.setState({ finTab: id }) }, chip(finTab === id))), finEsCaja: finTab === 'caja', finEsCobrar: finTab === 'cobrar', finEsPyg: finTab === 'pyg',
       pygMeses: pygRows.map(x => Object.assign({ label: x.data.pyg.mesLabel || x.ym, set: () => this.setState({ pygYm: x.ym }) }, chip(pygRow && pygRow.ym === x.ym))),
       pygHay: !!pyg, pygVacio: !!s.informes && !pyg, pygVacioTxt: 'El Hub todavía no ha publicado el PyG. Se publica cuando alguien con permiso de Informes abre el Hub (o la pestaña Informes).',
@@ -2273,18 +2228,12 @@ class Component extends DCLogic {
       finSaldoTotal: typeof finD.finSaldoTotal === 'number' ? cop(finD.finSaldoTotal) : '—', finCuentas: (finD.finCuentas || []).map(c => ({ nombre: c.nombre, tipo: c.tipo, saldoTxt: (c.saldo < 0 ? '−' : '') + cop(Math.abs(c.saldo)), fg: c.saldo < 0 ? '#B5503C' : '#3A3326' })),
       finCobrarTotal: cop(finCobrarAll.reduce((t, r) => t + (Number(r.saldo) || 0), 0)), finCobrarN: finCobrarAll.length + (finCobrarAll.length === 1 ? ' venta' : ' ventas'), finQ: s.finQ || '', setFinQ: e => this.setState({ finQ: e.target.value }), finCobrar,
       alistEmpCod: s.alistEmpCod || '', alistEmpQty: s.alistEmpQty || '', setAlistEmpCod: e => this.setState({ alistEmpCod: e.target.value }), setAlistEmpQty: e => this.setState({ alistEmpQty: e.target.value }),
-      alistQ: s.alistQ || '', setAlistQ: e => this.setState({ alistQ: e.target.value }), alistQKey: e => { if (e.key === 'Enter') this.alistBuscar(); }, alistBuscar: () => this.alistBuscar(), alistBuscarTxt: this._alistBuscando ? '…' : 'Buscar',
-      alistResTxt: s.alistResTxt || '', alistRes: (s.alistRes || []).map(v => ({ titulo: (v.pedido || v.ov || '') + (v.pedido && v.ov ? ' · ' + v.ov : '') + ' · ' + (v.cliente || ''), sub: [v.ciudad, v.fecha, (v.guia ? 'guía ' + v.guia : 'sin guía'), (v._al === 'pendiente' ? 'ya está por alistar' : (v._al === 'alistado' ? 'ya alistado' : ''))].filter(Boolean).join(' · '),
-        accion: this._alistBusy === 'alist-v-' + v.id ? '…' : (v._al ? 'Abrir' : 'Agregar empaque'), abrir: () => this.alistAbrirVenta(v) })),
       isAlist: s.screen === 'alist', alistSubTxt: s.alistsError ? s.alistsError : s.alists ? (s.alists.length ? s.alists.length + ' por alistar' : 'Nada pendiente') : 'Cargando…',
       alistVacio: !!s.alists && !s.alists.length && !s.alistsError,
       alistsVis: (s.alists || []).map(r => { const d = r.data || {}; const tel = String(d.telefono || '').replace(/\D/g, ''); return {
         titulo: d.titulo || ('Caso ' + (d.folio || '') + (d.pedido ? ' · ' + d.pedido : '')), cliente: d.cliente || '—', ciudad: d.ciudad || 'Sin ciudad', direccion: d.direccion || 'Sin dirección',
         telefono: d.telefono || '', tieneTel: tel.length >= 7, telUrl: 'tel:' + tel, motivo: d.motivo || '', notaAlist: String(d.notaAlist || '').trim(), hayNota: !!String(d.notaAlist || '').trim(), envio: d.envioTxt || ((d.transportadora || 'Coordinadora') + ' · guía ' + (d.guia || 'pendiente')),
-        // 23-nov: el nombre exacto (aroma/tamaño) sale del inventario por código; Shopify solo trae el título genérico («Aceites Esenciales
-        // 100% Puros»). Los kits muestran qué productos llevan (detalle que arma el Hub).
-        items: (d.items || []).map(it => { const iv = it.codigo ? (s.inv || []).find(x => x.codigo === it.codigo || String(x.codigo).replace(/^0+/, '') === String(it.codigo).replace(/^0+/, '')) : null;
-          const nom = (iv && iv.nombre) || it.nombre || it.codigo || ''; return { txt: (Number(it.unidades) || 1) + '× ' + nom, sub: [it.detalle || '', (it.codigo ? 'Ref. ' + it.codigo : '')].filter(Boolean).join(' · ') }; }),
+        items: (d.items || []).map(it => ({ txt: (Number(it.unidades) || 1) + '× ' + (it.nombre || it.codigo || '') })),
         ...(() => { const emp = (d.empaques || []).map(e => ({ txt: (Number(e.unidades) || 1) + '× ' + (e.nombre || e.codigo || '') }));
           const pend = (d.empaquesExtra || []).filter(x => x && !x.aplicado).map(x => ({ txt: '+' + (Number(x.unidades) || 0) + '× ' + (x.nombre || x.codigo), sub: 'Agregado' + (x.por ? ' por ' + x.por : '') + ' · se suma al pedido', quitar: () => this.alistEmpQuitar(r.id, x.id) }));
           const esPed = String(r.id || '').indexOf('alist-v-') === 0; const abierto = s.alistEmpOpen === r.id;
@@ -2304,7 +2253,7 @@ class Component extends DCLogic {
       sopListaTitulo: this.isAdmin() ? 'Tickets del equipo' : 'Mis tickets', sopTickets: misTks.slice(0, 40).map(sopRow), sopVacio: !!s.tickets && misTks.length === 0, sopVacioTxt: 'Todavía no has enviado tickets.', sopRechazoTxt: s.sopRechazoTxt || '', setSopRechazoTxt: e => this.setState({ sopRechazoTxt: e.target.value }),
       isInforme: s.screen === 'informe', inf: infD, infHay: !!infCur, infVacio: !!s.informes && !infCur,
       infVacioTxt: s.infError ? s.infError : 'El Hub todavía no ha publicado el informe. Abre el Hub con el administrador y espera medio minuto.',
-      infGenerado: infCur ? 'Publicado por el Hub el ' + infGenL + (infCur.por ? ' · ' + infCur.por : '') : (s.informes ? '' : 'Cargando…'),
+      infGenerado: infCur ? 'Informe actualizado ' + this.hace((infCur.data && infCur.data._vistaAt) || infCur.actualizado) + (infCur.data && infCur.data._finAt && infCur.data._vistaAt && infCur.data._finAt > infCur.data._vistaAt ? ' · caja y PyG ' + this.hace(infCur.data._finAt) : '') : (s.informes ? '' : 'Cargando…'),
       infPrev: () => { const n = infs[infIx + 1]; if (n) this.setState({ infYm: n.ym }); }, infNext: () => { const n = infs[infIx - 1]; if (n) this.setState({ infYm: n.ym }); },
       infPrevFg: infs[infIx + 1] ? '#3A3326' : '#C1AA81', infNextFg: infs[infIx - 1] ? '#3A3326' : '#C1AA81',
       isCtHoy: s.screen === 'ctHoy', goCtHoy: () => { this.setState({ screen: 'ctHoy' }); this.loadCtProg(); },
@@ -2330,7 +2279,7 @@ class Component extends DCLogic {
       addOPLinea: () => this.addOPLinea(), addBg: s.opProdSel && Number(s.opCant) > 0 ? '#5A4A33' : '#C1AA81',
       opLineas: opLineas.map((l, i) => ({ nombre: l.nombre, cantTxt: this.fmtCant(l.cantidad) + ' und', recargaTxt: l.recarga ? (l.recargaDestino === 'venta' ? 'Recarga · para venta' : 'Recarga · consumo interno') : '', quitar: () => this.setState({ opLineas: opLineas.filter((_, j) => j !== i) }) })), opHayLineas: opLineas.length > 0, opTotalTxt: this.fmtCant(opTotal) + ' und en ' + opLineas.length + (opLineas.length === 1 ? ' línea' : ' líneas'),
       guardarOP: () => this.guardarOP(), opBtnBg: opLineas.length ? '#A78659' : '#C1AA81',
-      invSubTxt: s.invError ? 'Sin datos' : s.inv ? inv.length + ' ítems · foto del ' + snapL : 'Cargando…', conteosPendN: ctPendN,
+      invSubTxt: s.invError ? 'Sin datos' : s.inv ? inv.length + ' ítems · actualizado ' + this.hace(s.invSnapAt) : 'Cargando…', conteosPendN: ctPendN,
       invQ: s.invQ || '', setInvQ: e => this.setState({ invQ: e.target.value }),
       invCats: [['todos', 'Todos'], ['mp', 'Materia prima'], ['ins', 'Insumos'], ['empenv', 'Empaques y envases'], ['mez', 'Mezclas'], ['pt', 'Producto terminado']].map(([id, label]) => Object.assign({ label: label + (inv.length ? ' · ' + inv.filter(r => enCat(r, id)).length : ''), set: () => this.setState({ invCat: id }) }, chip(invCat === id))),
       invVis, invVacio: !!s.inv && invVis.length === 0, invVacioTxt: s.invError ? s.invError : invQ ? 'Nada coincide con la búsqueda.' : inv.length ? 'No hay ítems en esta categoría.' : 'El Hub todavía no ha publicado el inventario. Abre el Hub con un usuario con escritura en Inventario y espera medio minuto.',
